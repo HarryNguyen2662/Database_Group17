@@ -17,6 +17,7 @@ showings, and completed sale/lease transactions. DBMS: PostgreSQL (tested on 14)
 | `tests.sql` | 24 constraint tests (each bad row must be rejected) |
 | `checks.sql` | 8 data-consistency checks (each must return 0 rows) |
 | `output/` | Saved results of `queries.sql`, `tests.sql`, `checks.sql` and the load step |
+| `Group17_Real_Estate_Presentation.pptx` | 10-slide presentation with speaker notes and timing plan |
 | `screenshots/` | Terminal-style images of the load, query, test and check results |
 
 ## How to run
