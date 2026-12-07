@@ -1,6 +1,7 @@
 -- DSCI 4710 Group 17: Real Estate Management Database
 -- SQL queries (PostgreSQL). Run after schema.sql and data.sql:
 --   psql -d <dbname> -f queries.sql
+-- Q1-Q5 are the required business queries; Q6-Q11 are extra reports.
 
 \echo '=== Q1. Available properties in Denton within client 8 (Noah Reed) budget ==='
 SELECT p.property_id, p.address, p.city, p.type, p.bedrooms, l.asking_price
@@ -61,7 +62,7 @@ JOIN property p ON p.property_id = l.property_id
 WHERE t.client_id = 2
 ORDER BY event_date;
 
--- Extra reporting queries
+-- Extra reporting queries: ownership history, market stats, agent performance
 
 \echo '=== Q6. Current owner of every property ==='
 SELECT p.property_id, p.address, p.unit_number, p.city, o.name AS current_owner, w.start_date AS owner_since
