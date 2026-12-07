@@ -1,0 +1,24 @@
+PASS  duplicate agent license_number  -> duplicate key value violates unique constraint "agent_license_number_key"
+PASS  duplicate client email  -> duplicate key value violates unique constraint "client_email_key"
+PASS  duplicate property address + unit  -> duplicate key value violates unique constraint "property_address_unit_number_city_state_zip_code_key"
+PASS  NULL agent name  -> null value in column "name" of relation "agent" violates not-null constraint
+PASS  showing for a missing listing  -> insert or update on table "showing" violates foreign key constraint "showing_listing_id_fkey"
+PASS  listing for a missing agent  -> insert or update on table "listing" violates foreign key constraint "listing_agent_id_fkey"
+PASS  delete a property that has listings  -> update or delete on table "property" violates foreign key constraint "ownership_property_id_fkey" on table "ownership"
+PASS  delete an agent that has listings  -> update or delete on table "agent" violates foreign key constraint "listing_agent_id_fkey" on table "listing"
+PASS  invalid property type  -> new row for relation "property" violates check constraint "property_type_check"
+PASS  negative bedrooms  -> new row for relation "property" violates check constraint "property_bedrooms_check"
+PASS  negative client budget  -> new row for relation "client" violates check constraint "client_budget_check"
+PASS  asking_price of zero  -> new row for relation "listing" violates check constraint "listing_asking_price_check"
+PASS  invalid listing_status  -> new row for relation "listing" violates check constraint "listing_listing_status_check"
+PASS  commission_rate above 15%  -> new row for relation "transaction_record" violates check constraint "transaction_record_commission_rate_check"
+PASS  ownership end_date before start_date  -> new row for relation "ownership" violates check constraint "ownership_check"
+PASS  listing end_date before list_date  -> new row for relation "listing" violates check constraint "listing_check"
+PASS  lease_end before lease_start  -> new row for relation "transaction_record" violates check constraint "transaction_record_check"
+PASS  second Active listing on the same property  -> duplicate key value violates unique constraint "uq_listing_one_active"
+PASS  second current owner on the same property  -> duplicate key value violates unique constraint "uq_ownership_current"
+PASS  second transaction on a closed listing  -> duplicate key value violates unique constraint "transaction_record_listing_id_key"
+PASS  half-filled lease terms  -> new row for relation "transaction_record" violates check constraint "transaction_record_check1"
+PASS  lease terms on a Sale listing (trigger)  -> Lease terms are only allowed for Rent listings (listing 10)
+PASS  Rent listing closed without lease terms (trigger)  -> A Rent listing needs lease terms (listing 12)
+PASS  valid sale transaction is accepted

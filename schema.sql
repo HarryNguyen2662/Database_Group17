@@ -96,6 +96,27 @@ CREATE TABLE transaction_record (                 -- TRANSACTION is a reserved w
         OR (lease_start IS NOT NULL AND lease_end IS NOT NULL AND monthly_rent IS NOT NULL))
 );
 
+-- A CHECK cannot look at another table, so a trigger makes sure a lease
+-- (lease_start filled) belongs to a Rent listing and a sale belongs to a Sale listing.
+CREATE OR REPLACE FUNCTION check_transaction_type() RETURNS TRIGGER AS $$
+DECLARE
+    l_type VARCHAR(4);
+BEGIN
+    SELECT listing_type INTO l_type FROM listing WHERE listing_id = NEW.listing_id;
+    IF NEW.lease_start IS NOT NULL AND l_type <> 'Rent' THEN
+        RAISE EXCEPTION 'Lease terms are only allowed for Rent listings (listing %)', NEW.listing_id;
+    END IF;
+    IF NEW.lease_start IS NULL AND l_type <> 'Sale' THEN
+        RAISE EXCEPTION 'A Rent listing needs lease terms (listing %)', NEW.listing_id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_transaction_type
+BEFORE INSERT OR UPDATE ON transaction_record
+FOR EACH ROW EXECUTE FUNCTION check_transaction_type();
+
 -- commission amount is derived (final_price * commission_rate), exposed via a view
 CREATE VIEW v_transaction_commission AS
 SELECT t.*, l.agent_id, l.property_id, l.listing_type,
