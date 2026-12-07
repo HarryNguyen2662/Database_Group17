@@ -4,6 +4,8 @@
 -- Each test tries to break one rule. PASS means the database rejected the bad row.
 -- Every attempt is rolled back, so the data is not changed.
 
+-- Helper: runs one statement and prints PASS if the database rejects it,
+-- FAIL if the bad row is accepted. Errors are caught, so the script continues.
 CREATE FUNCTION pg_temp.expect_error(label TEXT, stmt TEXT) RETURNS VOID AS $$
 BEGIN
     BEGIN
