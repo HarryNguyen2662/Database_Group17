@@ -1,0 +1,25 @@
+               List of relations
+ Schema |        Name        | Type  |  Owner   
+--------+--------------------+-------+----------
+ public | agent              | table | postgres
+ public | client             | table | postgres
+ public | listing            | table | postgres
+ public | owner              | table | postgres
+ public | ownership          | table | postgres
+ public | property           | table | postgres
+ public | showing            | table | postgres
+ public | transaction_record | table | postgres
+(8 rows)
+
+     table_name     | rows 
+--------------------+------
+ owner              |    9
+ agent              |    4
+ client             |   10
+ property           |   14
+ ownership          |   18
+ listing            |   16
+ showing            |   26
+ transaction_record |    7
+(8 rows)
+

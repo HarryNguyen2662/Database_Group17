@@ -1,0 +1,40 @@
+=== C1. Closed listings with no transaction (expect 0 rows) ===
+ listing_id 
+------------
+(0 rows)
+
+=== C2. Transactions whose listing is not Closed (expect 0 rows) ===
+ transaction_id | listing_status 
+----------------+----------------
+(0 rows)
+
+=== C3. Transaction date differs from listing end_date (expect 0 rows) ===
+ transaction_id 
+----------------
+(0 rows)
+
+=== C4. Every closed sale has an ownership change on its date (expect 0 rows) ===
+ transaction_id 
+----------------
+(0 rows)
+
+=== C5. Ownership periods that overlap for the same property (expect 0 rows) ===
+ property_id | ownership_id | overlaps_with 
+-------------+--------------+---------------
+(0 rows)
+
+=== C6. Showings dated before the listing started or after it ended (expect 0 rows) ===
+ showing_id 
+------------
+(0 rows)
+
+=== C7. Properties with an Active listing but no current owner (expect 0 rows) ===
+ property_id 
+-------------
+(0 rows)
+
+=== C8. Rent transactions where final_price <> monthly_rent x lease months (expect 0 rows) ===
+ transaction_id 
+----------------
+(0 rows)
+

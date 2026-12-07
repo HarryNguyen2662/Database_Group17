@@ -3,7 +3,7 @@
 Members: Hayley Vu (Design and Schema), Toan Nguyen (Implementation and Data), An Nguyen (Queries, Testing, Documentation)
 
 A relational database for a real estate agency: properties and their ownership history, agents, clients, listings,
-showings, and completed sale/lease transactions. DBMS: PostgreSQL (tested on 14; the schema doc says 16).
+showings, and completed sale/lease transactions. DBMS: PostgreSQL (tested on 14).
 
 ## Files
 
@@ -15,7 +15,9 @@ showings, and completed sale/lease transactions. DBMS: PostgreSQL (tested on 14;
 | `data.sql` | Sample data (9 owners, 4 agents, 10 clients, 14 properties, 18 ownerships, 16 listings, 26 showings, 7 transactions) |
 | `queries.sql` | 11 SELECT / JOIN / aggregate queries |
 | `tests.sql` | 24 constraint tests (each bad row must be rejected) |
-| `output/` | Saved results of `queries.sql` and `tests.sql` |
+| `checks.sql` | 8 data-consistency checks (each must return 0 rows) |
+| `output/` | Saved results of `queries.sql`, `tests.sql`, `checks.sql` and the load step |
+| `screenshots/` | Terminal-style images of the load, query, test and check results |
 
 ## How to run
 
@@ -24,6 +26,7 @@ createdb realestate
 psql -d realestate -f schema.sql -f data.sql   # build and fill (safe to re-run)
 psql -d realestate -f queries.sql              # business queries
 psql -d realestate -f tests.sql                # constraint tests (rolls everything back)
+psql -d realestate -f checks.sql               # data-consistency checks (all should return 0 rows)
 ```
 
 ## Design summary
@@ -194,8 +197,34 @@ PASS  valid sale transaction is accepted
 Result: 24 of 24 checks passed (23 rejected bad rows, plus one valid row accepted). `schema.sql` and `data.sql` also load
 twice in a row on an empty or existing database without errors.
 
+## Data consistency checks
+
+`checks.sql` checks rules that constraints do not enforce, such as: every `Closed` listing has a transaction, the
+transaction date equals the listing end date, a closed sale changes the owner on that date, ownership periods do not
+overlap, showings fall inside the listing period, and a rental's `final_price` equals monthly rent times lease months.
+All 8 checks return 0 rows (see `output/checks_output.txt`).
+
+## Screenshots
+
+The images in `screenshots/` were rendered from the real `psql` output saved in `output/` (they are not literal
+captures of a terminal window).
+
+| Step | Image |
+|---|---|
+| Load `schema.sql` + `data.sql`, table row counts | `screenshots/01_load_schema_and_data.png` |
+| Queries Q1-Q3 | `screenshots/02_queries_Q1-Q3.png` |
+| Queries Q4-Q5 | `screenshots/03_queries_Q4-Q5.png` |
+| Queries Q6-Q8 | `screenshots/04_queries_Q6-Q8.png` |
+| Queries Q9-Q11 | `screenshots/05_queries_Q9-Q11.png` |
+| Constraint tests (24 PASS) | `screenshots/06_constraint_tests.png` |
+| Consistency checks (all 0 rows) | `screenshots/07_consistency_checks.png` |
+
+![Load](screenshots/01_load_schema_and_data.png)
+![Queries Q1-Q3](screenshots/02_queries_Q1-Q3.png)
+![Constraint tests](screenshots/06_constraint_tests.png)
+
 ## Known limits
 
-- The lease/Rent rule is enforced by a trigger, which is PostgreSQL-specific. The two partial unique indexes are also
+- The lease/Rent rule is enforced by a PL/pgSQL trigger, which is PostgreSQL-specific. The two partial unique indexes are also
   PostgreSQL-specific; MySQL would need triggers or generated columns.
 - Closing a transaction does not automatically update `listing_status` or `ownership`; the sample data sets them by hand.
