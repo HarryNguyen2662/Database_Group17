@@ -1,9 +1,15 @@
 -- DSCI 4710 Group 17: Real Estate Management Database
--- Relational schema (PostgreSQL syntax)
+-- Relational schema (PostgreSQL 14).
+--
+-- Defines all eight tables, their constraints and indexes, the
+-- transaction-type trigger, and the commission view.
+-- Safe to re-run: the DROP statements below rebuild the schema from scratch.
+-- Run order: schema.sql -> data.sql -> queries.sql / tests.sql / checks.sql
 
 DROP VIEW IF EXISTS v_transaction_commission;
 DROP TABLE IF EXISTS transaction_record, showing, listing, ownership, property, client, agent, owner CASCADE;
 
+-- People: property owners (individuals and companies)
 CREATE TABLE owner (
     owner_id SERIAL PRIMARY KEY,
     name     VARCHAR(100) NOT NULL,
@@ -11,6 +17,7 @@ CREATE TABLE owner (
     email    VARCHAR(100) UNIQUE
 );
 
+-- People: licensed agents who handle the listings
 CREATE TABLE agent (
     agent_id       SERIAL PRIMARY KEY,
     name           VARCHAR(100) NOT NULL,
@@ -20,6 +27,7 @@ CREATE TABLE agent (
     hire_date      DATE NOT NULL
 );
 
+-- People: buyers and renters
 CREATE TABLE client (
     client_id SERIAL PRIMARY KEY,
     name      VARCHAR(100) NOT NULL,
@@ -28,6 +36,8 @@ CREATE TABLE client (
     budget    NUMERIC(12,2) CHECK (budget >= 0)
 );
 
+-- The property itself. Asking price and status live on listing, not here,
+-- because the same property can be listed again at a different price.
 CREATE TABLE property (
     property_id SERIAL PRIMARY KEY,
     address     VARCHAR(150) NOT NULL,
@@ -43,6 +53,7 @@ CREATE TABLE property (
     UNIQUE (address, unit_number, city, state, zip_code)
 );
 
+-- Ownership history: which owner held which property, and when
 CREATE TABLE ownership (
     ownership_id SERIAL PRIMARY KEY,
     owner_id     INT NOT NULL REFERENCES owner(owner_id),
@@ -56,6 +67,7 @@ CREATE TABLE ownership (
 -- at most one current owner per property
 CREATE UNIQUE INDEX uq_ownership_current ON ownership(property_id) WHERE end_date IS NULL;
 
+-- One offer of a property for sale or rent, handled by one agent
 CREATE TABLE listing (
     listing_id     SERIAL PRIMARY KEY,
     property_id    INT NOT NULL REFERENCES property(property_id),
@@ -72,6 +84,7 @@ CREATE TABLE listing (
 -- at most one active listing per property
 CREATE UNIQUE INDEX uq_listing_one_active ON listing(property_id) WHERE listing_status = 'Active';
 
+-- One client viewing one listed property
 CREATE TABLE showing (
     showing_id       SERIAL PRIMARY KEY,
     listing_id       INT NOT NULL REFERENCES listing(listing_id),
@@ -81,6 +94,7 @@ CREATE TABLE showing (
     UNIQUE (listing_id, client_id, showing_datetime)
 );
 
+-- A closed deal: the completed sale or lease of one listing
 CREATE TABLE transaction_record (                 -- TRANSACTION is a reserved word
     transaction_id   SERIAL PRIMARY KEY,
     listing_id       INT NOT NULL UNIQUE REFERENCES listing(listing_id),  -- a listing closes at most once
@@ -124,6 +138,7 @@ SELECT t.*, l.agent_id, l.property_id, l.listing_type,
 FROM transaction_record t
 JOIN listing l ON l.listing_id = t.listing_id;
 
+-- Lookup indexes for the joins and filters used in queries.sql
 CREATE INDEX idx_property_city    ON property(city);
 CREATE INDEX idx_listing_agent    ON listing(agent_id);
 CREATE INDEX idx_listing_property ON listing(property_id);
