@@ -1,23 +1,24 @@
--- DSCI 4710 Group 17: Real Estate Management Database
--- Relational schema (PostgreSQL 14).
---
--- Defines all eight tables, their constraints and indexes, the
--- transaction-type trigger, and the commission view.
--- Safe to re-run: the DROP statements below rebuild the schema from scratch.
--- Run order: schema.sql -> data.sql -> queries.sql / tests.sql / checks.sql
-
 DROP VIEW IF EXISTS v_transaction_commission;
-DROP TABLE IF EXISTS transaction_record, showing, listing, ownership, property, client, agent, owner CASCADE;
+DROP TABLE IF EXISTS transaction_record, showing, listing, ownership, property, owner, client, agent CASCADE;
+DROP FUNCTION IF EXISTS record_sale(INT, INT, INT, DATE, NUMERIC, NUMERIC);
+DROP FUNCTION IF EXISTS check_transaction_type();
 
--- People: property owners (individuals and companies)
-CREATE TABLE owner (
-    owner_id SERIAL PRIMARY KEY,
-    name     VARCHAR(100) NOT NULL,
-    phone    VARCHAR(20),
-    email    VARCHAR(100) UNIQUE
+CREATE TABLE client (
+    client_id SERIAL PRIMARY KEY,
+    name      VARCHAR(100) NOT NULL,
+    phone     VARCHAR(20),
+    email     VARCHAR(100) UNIQUE,
+    budget    NUMERIC(12,2) CHECK (budget >= 0)
 );
 
--- People: licensed agents who handle the listings
+CREATE TABLE owner (
+    owner_id  SERIAL PRIMARY KEY,
+    name      VARCHAR(100) NOT NULL,
+    phone     VARCHAR(20),
+    email     VARCHAR(100) UNIQUE,
+    client_id INT UNIQUE REFERENCES client(client_id)
+);
+
 CREATE TABLE agent (
     agent_id       SERIAL PRIMARY KEY,
     name           VARCHAR(100) NOT NULL,
@@ -27,47 +28,36 @@ CREATE TABLE agent (
     hire_date      DATE NOT NULL
 );
 
--- People: buyers and renters
-CREATE TABLE client (
-    client_id SERIAL PRIMARY KEY,
-    name      VARCHAR(100) NOT NULL,
-    phone     VARCHAR(20),
-    email     VARCHAR(100) UNIQUE,
-    budget    NUMERIC(12,2) CHECK (budget >= 0)
-);
-
--- The property itself. Asking price and status live on listing, not here,
--- because the same property can be listed again at a different price.
 CREATE TABLE property (
-    property_id SERIAL PRIMARY KEY,
-    address     VARCHAR(150) NOT NULL,
-    unit_number VARCHAR(20) NOT NULL DEFAULT '',  -- empty string for stand-alone houses
-    city        VARCHAR(60) NOT NULL,
-    state       CHAR(2) NOT NULL,
-    zip_code    VARCHAR(10) NOT NULL,
-    type        VARCHAR(20) NOT NULL
-                CHECK (type IN ('House','Condo','Townhouse','Apartment','Land')),
-    bedrooms    SMALLINT CHECK (bedrooms >= 0),
-    bathrooms   NUMERIC(3,1) CHECK (bathrooms >= 0),
-    square_feet INT CHECK (square_feet > 0),
+    property_id     SERIAL PRIMARY KEY,
+    address         VARCHAR(150) NOT NULL,
+    unit_number     VARCHAR(20) NOT NULL DEFAULT '',
+    city            VARCHAR(60) NOT NULL,
+    state           CHAR(2) NOT NULL,
+    zip_code        VARCHAR(10) NOT NULL,
+    type            VARCHAR(20) NOT NULL
+                    CHECK (type IN ('House','Condo','Townhouse','Apartment','Land')),
+    bedrooms        SMALLINT CHECK (bedrooms >= 0),
+    bathrooms       NUMERIC(3,1) CHECK (bathrooms >= 0),
+    square_feet     INT CHECK (square_feet > 0),
+    school_district VARCHAR(60),
+    has_pool        BOOLEAN NOT NULL DEFAULT FALSE,
+    photo_url       VARCHAR(200),
     UNIQUE (address, unit_number, city, state, zip_code)
 );
 
--- Ownership history: which owner held which property, and when
 CREATE TABLE ownership (
     ownership_id SERIAL PRIMARY KEY,
     owner_id     INT NOT NULL REFERENCES owner(owner_id),
     property_id  INT NOT NULL REFERENCES property(property_id),
     start_date   DATE NOT NULL,
-    end_date     DATE,                            -- NULL = current owner
+    end_date     DATE,
     UNIQUE (property_id, owner_id, start_date),
     CHECK (end_date IS NULL OR end_date >= start_date)
 );
 
--- at most one current owner per property
 CREATE UNIQUE INDEX uq_ownership_current ON ownership(property_id) WHERE end_date IS NULL;
 
--- One offer of a property for sale or rent, handled by one agent
 CREATE TABLE listing (
     listing_id     SERIAL PRIMARY KEY,
     property_id    INT NOT NULL REFERENCES property(property_id),
@@ -81,10 +71,8 @@ CREATE TABLE listing (
     CHECK (end_date IS NULL OR end_date >= list_date)
 );
 
--- at most one active listing per property
 CREATE UNIQUE INDEX uq_listing_one_active ON listing(property_id) WHERE listing_status = 'Active';
 
--- One client viewing one listed property
 CREATE TABLE showing (
     showing_id       SERIAL PRIMARY KEY,
     listing_id       INT NOT NULL REFERENCES listing(listing_id),
@@ -94,15 +82,15 @@ CREATE TABLE showing (
     UNIQUE (listing_id, client_id, showing_datetime)
 );
 
--- A closed deal: the completed sale or lease of one listing
-CREATE TABLE transaction_record (                 -- TRANSACTION is a reserved word
+CREATE TABLE transaction_record (
     transaction_id   SERIAL PRIMARY KEY,
-    listing_id       INT NOT NULL UNIQUE REFERENCES listing(listing_id),  -- a listing closes at most once
+    listing_id       INT NOT NULL UNIQUE REFERENCES listing(listing_id),
     client_id        INT NOT NULL REFERENCES client(client_id),
+    buyer_agent_id   INT REFERENCES agent(agent_id),
     transaction_date DATE NOT NULL,
     final_price      NUMERIC(12,2) NOT NULL CHECK (final_price > 0),
     commission_rate  NUMERIC(5,4) NOT NULL CHECK (commission_rate BETWEEN 0 AND 0.15),
-    lease_start      DATE,                        -- lease terms: NULL for sales
+    lease_start      DATE,
     lease_end        DATE,
     monthly_rent     NUMERIC(10,2) CHECK (monthly_rent > 0),
     CHECK (lease_end > lease_start),
@@ -110,8 +98,15 @@ CREATE TABLE transaction_record (                 -- TRANSACTION is a reserved w
         OR (lease_start IS NOT NULL AND lease_end IS NOT NULL AND monthly_rent IS NOT NULL))
 );
 
--- A CHECK cannot look at another table, so a trigger makes sure a lease
--- (lease_start filled) belongs to a Rent listing and a sale belongs to a Sale listing.
+COMMENT ON COLUMN listing.asking_price IS
+    'Sale listing: asking price of the property. Rent listing: asking rent per month.';
+COMMENT ON COLUMN transaction_record.final_price IS
+    'Sale: agreed price. Lease: total rent over the lease (monthly_rent x number of months).';
+COMMENT ON COLUMN transaction_record.commission_rate IS
+    'Fraction of final_price paid to the listing agent (0 to 0.15).';
+COMMENT ON COLUMN owner.client_id IS
+    'Set when a buyer first becomes an owner. Name, phone and email are copied from the client.';
+
 CREATE OR REPLACE FUNCTION check_transaction_type() RETURNS TRIGGER AS $$
 DECLARE
     l_type VARCHAR(4);
@@ -131,16 +126,61 @@ CREATE TRIGGER trg_transaction_type
 BEFORE INSERT OR UPDATE ON transaction_record
 FOR EACH ROW EXECUTE FUNCTION check_transaction_type();
 
--- commission amount is derived (final_price * commission_rate), exposed via a view
 CREATE VIEW v_transaction_commission AS
 SELECT t.*, l.agent_id, l.property_id, l.listing_type,
        ROUND(t.final_price * t.commission_rate, 2) AS commission_amount
 FROM transaction_record t
 JOIN listing l ON l.listing_id = t.listing_id;
 
--- Lookup indexes for the joins and filters used in queries.sql
-CREATE INDEX idx_property_city    ON property(city);
-CREATE INDEX idx_listing_agent    ON listing(agent_id);
-CREATE INDEX idx_listing_property ON listing(property_id);
-CREATE INDEX idx_ownership_owner  ON ownership(owner_id);
-CREATE INDEX idx_showing_client   ON showing(client_id);
+CREATE OR REPLACE FUNCTION record_sale(
+    p_listing_id     INT,
+    p_client_id      INT,
+    p_buyer_agent_id INT,
+    p_date           DATE,
+    p_price          NUMERIC,
+    p_rate           NUMERIC
+) RETURNS INT AS $$
+DECLARE
+    l       listing%ROWTYPE;
+    v_owner INT;
+    v_txn   INT;
+BEGIN
+    SELECT * INTO l FROM listing WHERE listing_id = p_listing_id;
+    IF NOT FOUND OR l.listing_type <> 'Sale' OR l.listing_status <> 'Active' THEN
+        RAISE EXCEPTION 'Listing % is not an Active Sale listing', p_listing_id;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM client WHERE client_id = p_client_id) THEN
+        RAISE EXCEPTION 'Client % does not exist', p_client_id;
+    END IF;
+
+    SELECT owner_id INTO v_owner FROM owner WHERE client_id = p_client_id;
+    IF v_owner IS NULL THEN
+        INSERT INTO owner (name, phone, email, client_id)
+        SELECT name, phone, email, client_id FROM client
+        WHERE client_id = p_client_id RETURNING owner_id INTO v_owner;
+    END IF;
+
+    INSERT INTO transaction_record (listing_id, client_id, buyer_agent_id,
+                                    transaction_date, final_price, commission_rate)
+    VALUES (p_listing_id, p_client_id, p_buyer_agent_id, p_date, p_price, p_rate)
+    RETURNING transaction_id INTO v_txn;
+
+    UPDATE listing SET listing_status = 'Closed', end_date = p_date
+    WHERE listing_id = p_listing_id;
+
+    UPDATE ownership SET end_date = p_date
+    WHERE property_id = l.property_id AND end_date IS NULL;
+
+    INSERT INTO ownership (owner_id, property_id, start_date)
+    VALUES (v_owner, l.property_id, p_date + 1);
+
+    RETURN v_txn;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE INDEX idx_property_city     ON property(city);
+CREATE INDEX idx_property_district ON property(school_district);
+CREATE INDEX idx_listing_agent     ON listing(agent_id);
+CREATE INDEX idx_listing_property  ON listing(property_id);
+CREATE INDEX idx_ownership_owner   ON ownership(owner_id);
+CREATE INDEX idx_showing_client    ON showing(client_id);

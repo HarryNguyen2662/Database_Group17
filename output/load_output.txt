@@ -13,13 +13,13 @@
 
      table_name     | rows 
 --------------------+------
- owner              |    9
+ owner              |   15
  agent              |    4
- client             |   10
- property           |   14
- ownership          |   18
- listing            |   16
- showing            |   26
- transaction_record |    7
+ client             |   12
+ property           |   16
+ ownership          |   22
+ listing            |   19
+ showing            |   32
+ transaction_record |   10
 (8 rows)
 

@@ -38,3 +38,13 @@
 ----------------
 (0 rows)
 
+=== C9. After a closed sale, the next owner is the buyer (expect 0 rows) ===
+ transaction_id | buyer_client | next_owner_client 
+----------------+--------------+-------------------
+(0 rows)
+
+=== C10. Owner rows linked to a client that differ from the client (expect 0 rows) ===
+ owner_id | owner_name | client_name | owner_email | client_email 
+----------+------------+-------------+-------------+--------------
+(0 rows)
+

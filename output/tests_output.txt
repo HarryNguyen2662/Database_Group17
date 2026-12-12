@@ -21,4 +21,11 @@ PASS  second transaction on a closed listing  -> duplicate key value violates un
 PASS  half-filled lease terms  -> new row for relation "transaction_record" violates check constraint "transaction_record_check1"
 PASS  lease terms on a Sale listing (trigger)  -> Lease terms are only allowed for Rent listings (listing 10)
 PASS  Rent listing closed without lease terms (trigger)  -> A Rent listing needs lease terms (listing 12)
+PASS  second owner row for the same client  -> duplicate key value violates unique constraint "owner_client_id_key"
+PASS  owner linked to a missing client  -> insert or update on table "owner" violates foreign key constraint "owner_client_id_fkey"
+PASS  transaction with a missing buyer agent  -> insert or update on table "transaction_record" violates foreign key constraint "transaction_record_buyer_agent_id_fkey"
+PASS  has_pool set to NULL  -> null value in column "has_pool" of relation "property" violates not-null constraint
+PASS  record_sale on a Rent listing  -> Listing 12 is not an Active Sale listing
+PASS  record_sale on a listing that is already Closed  -> Listing 1 is not an Active Sale listing
 PASS  valid sale transaction is accepted
+PASS  record_sale() closes the listing and makes the buyer the current owner

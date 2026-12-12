@@ -1,10 +1,9 @@
-=== Q1. Available properties in Denton within client 8 (Noah Reed) budget ===
+=== Q1 (a). Active sale listings in Denton between $250,000 and $400,000 ===
  property_id |   address    |  city  | type  | bedrooms | asking_price 
 -------------+--------------+--------+-------+----------+--------------
-          11 | 310 Birch Rd | Denton | Land  |          |     95000.00
           14 | 640 Ridge Rd | Denton | House |        3 |    335000.00
            1 | 123 Oak St   | Denton | House |        3 |    399000.00
-(3 rows)
+(2 rows)
 
 === Q2. Active listings handled by agent 2 (Marcus Bell) ===
     agent    | listing_id |   address    |  city  | listing_type | asking_price | list_date  
@@ -16,20 +15,20 @@
 === Q3. Total sales and commission earned per agent (sales only) ===
       agent      | sales_closed | total_sales | total_commission 
 -----------------+--------------+-------------+------------------
- Sofia Alvarez   |            1 |   705000.00 |         17625.00
- Emily Ross      |            2 |   615000.00 |         18450.00
+ Emily Ross      |            3 |  1163000.00 |         34890.00
+ Sofia Alvarez   |            2 |  1012000.00 |         26835.00
  Marcus Bell     |            1 |   478000.00 |         14340.00
  James Whitfield |            0 |             |                 
 (4 rows)
 
-=== Q4. Properties with the most showings that have not sold (still actively listed) ===
+=== Q4. Active sale listings with the most showings and no transaction ===
  property_id |    address    |  city  | listing_type | asking_price | showings 
 -------------+---------------+--------+--------------+--------------+----------
            1 | 123 Oak St    | Denton | Sale         |    399000.00 |        4
            6 | 2020 Cedar Ln | Plano  | Sale         |    389000.00 |        2
           10 | 77 Sunset Dr  | Frisco | Sale         |    625000.00 |        2
            4 | 12 Main St    | Dallas | Sale         |    265000.00 |        1
-           5 | 12 Main St    | Dallas | Rent         |      1400.00 |        1
+          11 | 310 Birch Rd  | Denton | Sale         |     95000.00 |        1
 (5 rows)
 
 === Q5. Complete history of client 2 (Daniel Foster): showings and transactions ===
@@ -38,19 +37,18 @@
  Showing     | 2021-04-18 | 123 Oak St    | Sale         | Good layout, needs minor updates.
  Transaction | 2021-06-30 | 123 Oak St    | Sale         | Final price 290000.00
  Showing     | 2025-02-08 | 456 Maple Ave | Sale         | Price is a bit high.
- Showing     | 2025-11-05 | 123 Oak St    | Sale         | Still thinking it over.
-(4 rows)
+(3 rows)
 
 === Q6. Current owner of every property ===
  property_id |      address      | unit_number |  city  |    current_owner     | owner_since 
 -------------+-------------------+-------------+--------+----------------------+-------------
-           1 | 123 Oak St        |             | Denton | Robert Hayes         | 2021-07-01
-           2 | 456 Maple Ave     |             | Denton | Karen Wu             | 2025-03-21
-           3 | 789 Elm Dr        |             | Dallas | Linda Carter         | 2019-09-02
+           1 | 123 Oak St        |             | Denton | Daniel Foster        | 2021-07-01
+           2 | 456 Maple Ave     |             | Denton | Ethan Brooks         | 2025-03-21
+           3 | 789 Elm Dr        |             | Dallas | Olivia Bennett       | 2019-09-02
            4 | 12 Main St        | 4B          | Dallas | Sunrise Holdings LLC | 2020-03-01
            5 | 12 Main St        | 7A          | Dallas | Sunrise Holdings LLC | 2020-03-01
            6 | 2020 Cedar Ln     |             | Plano  | Greenway Properties  | 2017-08-20
-           7 | 88 Pine Ct        |             | Plano  | David Kim            | 2022-04-16
+           7 | 88 Pine Ct        |             | Plano  | Grace Lin            | 2022-04-16
            8 | 500 Lakeview Blvd | 210         | Frisco | Greenway Properties  | 2019-11-01
            9 | 500 Lakeview Blvd | 305         | Frisco | Greenway Properties  | 2019-11-01
           10 | 77 Sunset Dr      |             | Frisco | Robert Hayes         | 2016-07-12
@@ -58,13 +56,15 @@
           12 | 901 Willow Way    |             | Dallas | Patricia Moreno      | 2021-01-10
           13 | 15 Park Pl        |             | Plano  | David Kim            | 2020-10-05
           14 | 640 Ridge Rd      |             | Denton | Susan Patel          | 2023-03-18
-(14 rows)
+          15 | 1822 Creek Rd     |             | Denton | Priya Shah           | 2025-07-05
+          16 | 4410 Heritage Way |             | Dallas | Ryan Cooper          | 2026-05-17
+(16 rows)
 
 === Q7. Ownership history of 123 Oak St (property 1) ===
-     name     | start_date |  end_date  
---------------+------------+------------
- Linda Carter | 2015-03-01 | 2021-06-30
- Robert Hayes | 2021-07-01 | current
+     name      | start_date |  end_date  
+---------------+------------+------------
+ Linda Carter  | 2015-03-01 | 2021-06-30
+ Daniel Foster | 2021-07-01 | current
 (2 rows)
 
 === Q8. Listings per city: count and average asking price (active sales) ===
@@ -77,28 +77,82 @@
 (4 rows)
 
 === Q9. Days on market for closed listings, with sale price vs asking price ===
- listing_id |    address    | listing_type | days_on_market | asking_price | final_price | pct_vs_asking 
-------------+---------------+--------------+----------------+--------------+-------------+---------------
-          1 | 789 Elm Dr    | Sale         |             62 |    330000.00 |   325000.00 |          -1.5
-          4 | 456 Maple Ave | Sale         |             69 |    485000.00 |   478000.00 |          -1.4
-          3 | 88 Pine Ct    | Sale         |             73 |    720000.00 |   705000.00 |          -2.1
-          2 | 123 Oak St    | Sale         |             90 |    295000.00 |   290000.00 |          -1.7
-(4 rows)
+ listing_id |      address      | listing_type | days_on_market | asking_price | final_price | pct_vs_asking 
+------------+-------------------+--------------+----------------+--------------+-------------+---------------
+         18 | 1822 Creek Rd     | Sale         |             50 |    562000.00 |   548000.00 |          -2.5
+          1 | 789 Elm Dr        | Sale         |             62 |    330000.00 |   325000.00 |          -1.5
+          4 | 456 Maple Ave     | Sale         |             69 |    485000.00 |   478000.00 |          -1.4
+          3 | 88 Pine Ct        | Sale         |             73 |    720000.00 |   705000.00 |          -2.1
+         19 | 4410 Heritage Way | Sale         |             75 |    313000.00 |   307000.00 |          -1.9
+          2 | 123 Oak St        | Sale         |             90 |    295000.00 |   290000.00 |          -1.7
+(6 rows)
 
 === Q10. Clients who have viewed properties but never bought or rented ===
  client_id |     name      | showings 
 -----------+---------------+----------
+         9 | Isabella Diaz |        6
          8 | Noah Reed     |        6
-         9 | Isabella Diaz |        5
-        10 | Jack Murphy   |        4
+        10 | Jack Murphy   |        5
 (3 rows)
 
 === Q11. Agents with their active listing count and total commission (all deal types) ===
       name       | active_listings | total_commission 
 -----------------+-----------------+------------------
- Emily Ross      |               1 |         18450.00
- Sofia Alvarez   |               2 |         17625.00
+ Emily Ross      |               1 |         34890.00
+ Sofia Alvarez   |               2 |         26835.00
  Marcus Bell     |               2 |         16212.00
- James Whitfield |               2 |          3456.00
+ James Whitfield |               2 |          5424.00
 (4 rows)
+
+=== Q12 (b). Denton ISD houses with at least 4 bedrooms and no pool ===
+ property_id |    address    |  city  | bedrooms | school_district | has_pool 
+-------------+---------------+--------+----------+-----------------+----------
+           2 | 456 Maple Ave | Denton |        4 | Denton ISD      | f
+          15 | 1822 Creek Rd | Denton |        4 | Denton ISD      | f
+(2 rows)
+
+=== Q13 (c). Agents ranked by sales value in 2025 ===
+ rank |    agent    | sales_closed | total_sales 
+------+-------------+--------------+-------------
+    1 | Emily Ross  |            1 |   548000.00
+    2 | Marcus Bell |            1 |   478000.00
+(2 rows)
+
+=== Q14 (d). Average selling price and days on market per agent (sales) ===
+      name       | sales_closed | avg_selling_price | avg_days_on_market 
+-----------------+--------------+-------------------+--------------------
+ Emily Ross      |            3 |         387666.67 |               67.3
+ James Whitfield |            0 |                   |                   
+ Marcus Bell     |            1 |         478000.00 |               69.0
+ Sofia Alvarez   |            2 |         506000.00 |               74.0
+(4 rows)
+
+=== Q15 (e). Photo of the most expensive house on the market ===
+   address    |  city  | asking_price |        photo_url        
+--------------+--------+--------------+-------------------------
+ 77 Sunset Dr | Frisco |    625000.00 | photos/77_sunset_dr.jpg
+(1 row)
+
+=== Q16 (f). Record a sale: client 8 buys listing 16 with buyer agent 2 (rolled back) ===
+ new_transaction_id 
+--------------------
+                 11
+(1 row)
+
+ listing_id | listing_status |  end_date  
+------------+----------------+------------
+         16 | Closed         | 2026-12-10
+(1 row)
+
+    owner    | start_date |  end_date  
+-------------+------------+------------
+ Susan Patel | 2023-03-18 | 2026-12-10
+ Noah Reed   | 2026-12-11 | current
+(2 rows)
+
+=== Q17 (g). Add a new agent (rolled back) ===
+ agent_id |    name    | license_number | hire_date  
+----------+------------+----------------+------------
+        5 | Test Agent | TX-999999      | 2026-12-11
+(1 row)
 

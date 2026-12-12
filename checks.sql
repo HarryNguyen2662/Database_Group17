@@ -1,8 +1,3 @@
--- DSCI 4710 Group 17: data consistency checks (PostgreSQL). Run after schema.sql and data.sql:
---   psql -d <dbname> -f checks.sql
--- Each query lists rows that BREAK a rule, so every check should return 0 rows.
--- These rules are not enforced by constraints (see "Known limits" in README.md).
-
 \echo '=== C1. Closed listings with no transaction (expect 0 rows) ==='
 SELECT l.listing_id FROM listing l
 LEFT JOIN transaction_record t ON t.listing_id = l.listing_id
@@ -46,3 +41,17 @@ SELECT transaction_id FROM transaction_record
 WHERE lease_start IS NOT NULL
   AND final_price <> monthly_rent * ((EXTRACT(YEAR FROM age(lease_end + 1, lease_start)) * 12)
                                     + EXTRACT(MONTH FROM age(lease_end + 1, lease_start)));
+
+\echo '=== C9. After a closed sale, the next owner is the buyer (expect 0 rows) ==='
+SELECT t.transaction_id, t.client_id AS buyer_client, o.client_id AS next_owner_client
+FROM transaction_record t
+JOIN listing l ON l.listing_id = t.listing_id AND l.listing_type = 'Sale'
+LEFT JOIN ownership w ON w.property_id = l.property_id AND w.start_date = t.transaction_date + 1
+LEFT JOIN owner o     ON o.owner_id = w.owner_id
+WHERE o.client_id IS DISTINCT FROM t.client_id;
+
+\echo '=== C10. Owner rows linked to a client that differ from the client (expect 0 rows) ==='
+SELECT o.owner_id, o.name AS owner_name, c.name AS client_name, o.email AS owner_email, c.email AS client_email
+FROM owner o
+JOIN client c ON c.client_id = o.client_id
+WHERE o.name <> c.name OR o.email IS DISTINCT FROM c.email;
